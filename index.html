@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#3f7a68">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Food Explorer">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>My Food Explorer</title>
+<style>
+  :root {
+    --green: #3f7a68;
+    --green-dark: #2d5c4d;
+    --green-soft: #e7f2ea;
+    --cream: #fff9ef;
+    --ink: #2b2b33;
+    --muted: #6d6d78;
+    --card: #ffffff;
+    --line: #e6dfd0;
+    --accent: var(--green);
+    --accent-soft: var(--green-soft);
+    --radius: 22px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: ui-rounded, "SF Pro Rounded", "Nunito", "Arial Rounded MT Bold", system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: var(--ink);
+    background: var(--cream);
+    font-size: 18px;
+    line-height: 1.35;
+    overscroll-behavior: none;
+  }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 0; background: none; touch-action: manipulation; }
+  [hidden] { display: none !important; }
+
+  #app {
+    max-width: 780px; margin: 0 auto; min-height: 100dvh;
+    display: flex; flex-direction: column;
+    padding: calc(14px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+  }
+
+  /* ---------- buttons ---------- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    min-height: 60px; padding: 12px 26px; border-radius: 999px;
+    font-weight: 800; font-size: 1.15rem;
+    background: var(--accent); color: #fff;
+    box-shadow: 0 5px 0 rgba(0,0,0,.18);
+    transition: transform .08s, box-shadow .08s;
+  }
+  .btn:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(0,0,0,.18); }
+  .btn.ghost { background: #fff; color: var(--ink); box-shadow: 0 5px 0 var(--line); border: 2px solid var(--line); }
+  .btn.big { min-height: 76px; font-size: 1.45rem; padding: 14px 34px; }
+  .btn:disabled { opacity: .45; }
+  .icon-btn {
+    width: 48px; height: 48px; border-radius: 50%; font-size: 1.35rem;
+    background: #fff; border: 2px solid var(--line);
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  :focus-visible { outline: 3px solid #1d6fd6; outline-offset: 3px; }
+
+  /* ---------- home ---------- */
+  .home { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 18px; }
+  .home h1 { color: var(--green); font-size: clamp(2.2rem, 8vw, 3.6rem); margin: 0; letter-spacing: .5px; line-height: 1.05; }
+  .home p.sub { margin: 0; font-size: 1.2rem; color: var(--muted); }
+  .mascot { font-size: clamp(5rem, 22vw, 8.5rem); line-height: 1; animation: bob 3s ease-in-out infinite; }
+  @keyframes bob { 0%,100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-10px) rotate(4deg); } }
+  .senses-row { display: flex; gap: 10px; font-size: 1.9rem; }
+  .senses-row span { background: #fff; border: 2px solid var(--line); border-radius: 50%; width: 56px; height: 56px; display: grid; place-items: center; }
+  .home-actions { display: flex; flex-direction: column; gap: 14px; width: min(100%, 380px); margin-top: 6px; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .sync-pill { font-size: .85rem; color: var(--muted); background: #fff; border: 2px solid var(--line); border-radius: 999px; padding: 6px 12px; }
+
+  /* ---------- wizard ---------- */
+  .progress { display: flex; gap: 6px; flex: 1; align-items: center; }
+  .progress i { flex: 1; height: 12px; border-radius: 999px; background: var(--line); transition: background .25s; }
+  .progress i.on { background: var(--accent); }
+  .step { flex: 1; display: flex; flex-direction: column; padding-top: 14px; animation: slide .28s ease; }
+  @keyframes slide { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+  .step-head { display: flex; align-items: center; gap: 14px; margin-bottom: 4px; }
+  .step-emoji { font-size: 3rem; width: 84px; height: 84px; flex: none; border-radius: 26px; background: var(--accent-soft); display: grid; place-items: center; }
+  .step-kicker { font-weight: 900; color: var(--accent); letter-spacing: 1px; font-size: 1rem; }
+  .step h2 { margin: 0; font-size: clamp(1.35rem, 4.6vw, 1.9rem); line-height: 1.15; }
+  .food-tag { display: inline-block; margin: 10px 0 2px; background: #fff; border: 2px dashed var(--line); border-radius: 999px; padding: 4px 14px; font-size: .95rem; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hint { color: var(--muted); font-size: 1rem; margin: 8px 0 12px; }
+  .group-label { font-weight: 800; margin: 14px 0 8px; font-size: 1.05rem; }
+
+  .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .chip {
+    display: flex; align-items: center; gap: 10px; text-align: left;
+    min-height: 62px; padding: 8px 14px; border-radius: 18px;
+    background: #fff; border: 3px solid var(--line); font-weight: 700; font-size: 1.08rem;
+    box-shadow: 0 4px 0 var(--line);
+    transition: transform .1s, background .15s, border-color .15s;
+  }
+  .chip .e { font-size: 1.7rem; flex: none; }
+  .chip:active { transform: scale(.96); }
+  .chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); box-shadow: 0 4px 0 var(--accent); animation: pop .25s; }
+  .chip[aria-pressed="true"]::after { content: "✓"; margin-left: auto; font-weight: 900; color: var(--accent); }
+  @keyframes pop { 50% { transform: scale(1.06); } }
+
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; }
+  .swatch { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px 8px; border-radius: 18px; border: 3px solid transparent; font-weight: 700; font-size: .98rem; }
+  .swatch .dot { width: 54px; height: 54px; border-radius: 50%; border: 3px solid rgba(0,0,0,.14); display: grid; place-items: center; font-size: 1.6rem; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.5); transition: transform .15s; }
+  .swatch[aria-pressed="true"] { background: #fff; border-color: var(--accent); }
+  .swatch[aria-pressed="true"] .dot { transform: scale(1.1); }
+  .swatch[aria-pressed="true"] .dot::after { content: "✓"; font-weight: 900; }
+  .swatch.light[aria-pressed="true"] .dot::after { color: #333; text-shadow: none; }
+
+  .faces { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 10px; }
+  .face { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 2px; border-radius: 20px; background: #fff; border: 3px solid var(--line); font-weight: 700; font-size: .92rem; text-align: center; line-height: 1.15; }
+  .face .e { font-size: clamp(2.3rem, 10vw, 3.6rem); line-height: 1; transition: transform .15s; }
+  .face[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+  .face[aria-pressed="true"] .e { transform: scale(1.18); }
+  @media (max-width: 460px) { .faces { grid-template-columns: repeat(3, 1fr); } }
+
+  .text-input, .text-area {
+    width: 100%; border: 3px solid var(--line); border-radius: 18px; background: #fff;
+    padding: 16px 18px; font-size: 1.3rem; font-weight: 700;
+  }
+  .text-area { min-height: 150px; resize: vertical; font-size: 1.15rem; font-weight: 600; }
+  .text-input:focus, .text-area:focus { outline: none; border-color: var(--accent); }
+  .other-box { margin-top: 12px; scroll-margin-bottom: 110px; }
+  .other-box label { display: block; font-weight: 800; margin-bottom: 6px; }
+
+  .nav { display: flex; gap: 12px; justify-content: space-between; position: sticky; bottom: 0; padding: 14px 0 4px; margin-top: auto; background: linear-gradient(transparent, var(--cream) 30%); }
+  .nav .btn { flex: 1; }
+  .nav .btn.ghost { flex: 0 0 auto; }
+
+  /* ---------- done ---------- */
+  .done { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding-top: 10px; }
+  .badge { font-size: clamp(5rem, 22vw, 8rem); line-height: 1; animation: badge-in .7s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes badge-in { from { transform: scale(0) rotate(-180deg); } to { transform: none; } }
+  .done h1 { color: var(--green); margin: 0; font-size: clamp(1.9rem, 7vw, 3rem); line-height: 1.08; }
+  .done p { margin: 0; font-size: 1.15rem; max-width: 30em; }
+  .save-note { font-size: .95rem; color: var(--muted); min-height: 1.4em; }
+
+  /* ---------- cards ---------- */
+  .card { background: var(--card); border: 2px solid var(--line); border-radius: var(--radius); padding: 16px 18px; text-align: left; width: 100%; }
+  .card h3 { margin: 0 0 2px; font-size: 1.3rem; }
+  .card .date { color: var(--muted); font-size: .92rem; }
+  .row { margin-top: 10px; }
+  .row b { display: block; font-size: .88rem; letter-spacing: .6px; color: var(--green); text-transform: uppercase; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .tag { background: var(--green-soft); border-radius: 999px; padding: 3px 11px; font-size: .95rem; font-weight: 600; }
+  .cdot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(0,0,0,.15); display: inline-block; }
+
+  .journal h1 { color: var(--green); margin: 4px 0 2px; font-size: clamp(1.7rem, 6vw, 2.4rem); }
+  .journal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin: 14px 0 20px; }
+  .jcard { display: flex; align-items: center; gap: 12px; text-align: left; background: #fff; border: 2px solid var(--line); border-radius: 20px; padding: 12px 14px; box-shadow: 0 4px 0 var(--line); }
+  .jcard .f { font-size: 2.3rem; flex: none; }
+  .jcard .n { font-weight: 800; font-size: 1.1rem; overflow-wrap: anywhere; }
+  .jcard .d { color: var(--muted); font-size: .88rem; }
+  .jcard .dots { display: flex; gap: 3px; margin-top: 4px; }
+  .jcard .dots .cdot { width: 14px; height: 14px; border-width: 1px; }
+  .empty { text-align: center; color: var(--muted); padding: 40px 10px; font-size: 1.15rem; }
+
+  /* ---------- dialog ---------- */
+  dialog { border: 0; border-radius: 26px; padding: 0; width: min(92vw, 560px); max-height: 88dvh; color: var(--ink); background: var(--cream); }
+  dialog::backdrop { background: rgba(30,40,35,.55); }
+  .dlg { padding: 20px; overflow: auto; max-height: 88dvh; }
+  .dlg h2 { margin: 0 0 8px; color: var(--green); }
+  .dlg p { margin: 8px 0; font-size: 1rem; }
+  .dlg .small { font-size: .9rem; color: var(--muted); }
+  .dlg input[type="url"], .dlg input[type="text"] { width: 100%; border: 2px solid var(--line); border-radius: 12px; padding: 12px; font-size: .95rem; background: #fff; }
+  .dlg-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .dlg .btn { min-height: 48px; font-size: 1rem; padding: 8px 18px; box-shadow: 0 3px 0 rgba(0,0,0,.18); }
+  .dlg .btn.ghost { box-shadow: 0 3px 0 var(--line); }
+  .status { margin-top: 10px; font-weight: 700; min-height: 1.4em; }
+  .status.ok { color: var(--green); } .status.bad { color: #b3261e; }
+
+  #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<canvas id="confetti" hidden></canvas>
+<dialog id="dialog"><div class="dlg" id="dialog-body"></div></dialog>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+     Worksheet content (from the "My Food Explorer" worksheet)
+     ========================================================= */
+  const COLORS = [
+    ['Red', '#d9534f'], ['Pink', '#eba7c0'], ['Orange', '#e89b45'], ['Yellow', '#f0d55c'],
+    ['Green', '#6aa667'], ['Blue', '#6094d0'], ['Purple', '#9575bd'], ['Brown', '#8d5f47'],
+    ['Black', '#2f2f2f'], ['White', '#ffffff'], ['Gray', '#a9a9a9'], ['Tan', '#d2b48c'],
+  ];
+  const LIGHT = new Set(['White', 'Yellow', 'Tan', 'Pink']);
+
+  const STEPS = [
+    { key: 'food', kind: 'food', emoji: '🍽️', kicker: 'MY FOOD', q: 'What food am I exploring?', accent: '#3f7a68', soft: '#e7f2ea' },
+    { key: 'look', kind: 'look', emoji: '👀', kicker: '1. LOOK', q: 'What colors and shapes do I see?', accent: '#2f7fb8', soft: '#e3f0fa',
+      opts: [['Big','🐘'],['Small','🐜'],['Round','⚽'],['Long','📏'],['Smooth','🥚'],['Bumpy','🐊'],['Wet','💧'],['Dry','🏜️']] },
+    { key: 'touch', kind: 'chips', emoji: '✋', kicker: '2. TOUCH', q: 'What does it feel like in my hands?', accent: '#c7672b', soft: '#fdeedd',
+      opts: [['Soft','☁️'],['Hard','🪨'],['Smooth','🥚'],['Bumpy','🐊'],['Sticky','🍯'],['Wet','💧'],['Dry','🏜️'],['Cold','🧊'],['Warm','☀️'],['Squishy','🧽'],['Rough','🪵'],['Slimy','🐌']] },
+    { key: 'smell', kind: 'chips', emoji: '👃', kicker: '3. SMELL', q: 'What does it smell like?', accent: '#8a5bb5', soft: '#f1e8f9', other: 'Other',
+      opts: [['Sweet','🍬'],['Strong','💪'],['Fresh','🌿'],['Sour','🍋'],['Spicy','🌶️'],['Like fruit','🍓'],['Like flowers','🌸'],['Like bread','🍞'],['No smell','🚫'],['New smell','✨'],['Other','❓']] },
+    { key: 'texture', kind: 'chips', emoji: '👄', kicker: '4. TEXTURE', q: 'What might it feel like in my mouth?', accent: '#b8456b', soft: '#fbe6ee',
+      opts: [['Crunchy','🥕'],['Chewy','🥯'],['Soft','☁️'],['Hard','🪨'],['Smooth','🥚'],['Creamy','🍦'],['Juicy','🍉'],['Crispy','🍟'],['Mushy','🍌'],['Gooey','🧀'],['Grainy','🍚'],['Stringy','🍝']] },
+    { key: 'taste', kind: 'chips', emoji: '👅', kicker: '5. TASTE', q: 'What does it taste like?', accent: '#b3871a', soft: '#fbf1d3', other: 'Like something else',
+      hint: 'It is okay to pick “No taste yet.”',
+      opts: [['Sweet','🍬'],['Salty','🧂'],['Sour','🍋'],['Bitter','☕'],['Savory','🍲'],['Strong','💪'],['Spicy','🌶️'],['Juicy','🍉'],['No taste yet','⏳'],['Like something else','💭']] },
+    { key: 'hard', kind: 'faces', emoji: '💭', kicker: '6. HOW I FEEL', q: 'How hard does this food feel for me?', accent: '#3f7a68', soft: '#e7f2ea', hint: 'Pick one face.' },
+    { key: 'noticed', kind: 'note', emoji: '🔍', kicker: 'ONE MORE THING', q: 'Something I noticed:', accent: '#3f7a68', soft: '#e7f2ea' },
+  ];
+  const FACES = [['Easy for me','😄'],['A little hard','🙂'],['Not sure','😐'],['Hard for me','🙁'],['Very hard','😖']];
+  const FACE_OF = Object.fromEntries(FACES);
+  const COLOR_OF = Object.fromEntries(COLORS);
+  const BADGES = ['🏅','🌟','🦊','🦖','🚀','🧭','🦄','🐙','🏆','🦁','🐳','🎖️'];
+
+  /* ================= storage ================= */
+  const LS = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+    del(k) { try { localStorage.removeItem(k); } catch {} },
+  };
+  const K = { entries: 'fe.entries', draft: 'fe.draft', endpoint: 'fe.endpoint', sound: 'fe.sound' };
+  const blankDraft = () => ({ food: '', colors: [], look: [], touch: [], smell: [], smellOther: '', texture: [], taste: [], tasteOther: '', hard: '', noticed: '' });
+
+  const state = {
+    screen: 'home', step: 0,
+    draft: Object.assign(blankDraft(), LS.get(K.draft, {})),
+    entries: LS.get(K.entries, []),
+    endpoint: LS.get(K.endpoint, ''),
+    sound: LS.get(K.sound, true),
+    last: null, syncMsg: '',
+  };
+
+  const $app = document.getElementById('app');
+  const $dialog = document.getElementById('dialog');
+  const $dbody = document.getElementById('dialog-body');
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const saveDraft = () => LS.set(K.draft, state.draft);
+  const saveEntries = () => LS.set(K.entries, state.entries);
+
+  /* ================= sound + speech ================= */
+  let actx;
+  function tone(freq, dur = 0.09, when = 0, vol = 0.07) {
+    if (!state.sound) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === 'suspended') actx.resume();
+      const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + when;
+      o.type = 'sine'; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur);
+    } catch {}
+  }
+  const sfx = {
+    on: () => tone(660, 0.08), off: () => tone(380, 0.06), next: () => tone(520, 0.07),
+    win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, i * 0.11, 0.08)),
+  };
+  function speak(text) {
+    if (!('speechSynthesis' in window)) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.rate = 0.9; u.pitch = 1.1;
+    speechSynthesis.speak(u);
+  }
+
+  /* ================= Google Sheet sync ================= */
+  const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
+  function validEndpoint(u) {
+    if (/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(u)) return true;
+    return isLocal && /^http:\/\/(localhost|127\.0\.0\.1):\d+\/exec$/.test(u); // local testing only
+  }
+  async function api(method, payload) {
+    const opt = method === 'GET'
+      ? { method: 'GET', redirect: 'follow' }
+      // text/plain keeps this a "simple" request, which Apps Script web apps need (no CORS preflight)
+      : { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) };
+    const url = method === 'GET' ? state.endpoint + '?action=' + payload : state.endpoint;
+    const r = await fetch(url, opt);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'Sheet error');
+    return j;
+  }
+  let syncing = null;
+  function sync() {
+    if (!state.endpoint) return Promise.resolve(false);
+    if (syncing) return syncing;
+    syncing = (async () => {
+      try {
+        for (const e of state.entries.filter(e => !e.synced)) {
+          await api('POST', { action: 'add', entry: e });
+          e.synced = true; saveEntries();
+        }
+        const { entries } = await api('GET', 'list');
+        const pending = state.entries.filter(e => !e.synced);
+        const ids = new Set(entries.map(e => e.id));
+        state.entries = entries.map(e => ({ ...e, synced: true })).concat(pending.filter(e => !ids.has(e.id)));
+        saveEntries();
+        state.syncMsg = 'ok';
+        return true;
+      } catch (err) {
+        console.warn('sync failed', err);
+        state.syncMsg = 'offline';
+        return false;
+      } finally { syncing = null; }
+    })();
+    return syncing;
+  }
+
+  /* ================= helpers ================= */
+  const sorted = () => [...state.entries].sort((a, b) => String(b.savedAt).localeCompare(String(a.savedAt)));
+  const prettyDate = d => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || '');
+    if (!m) return d || '';
+    return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  };
+  const deviceName = () => {
+    const ua = navigator.userAgent;
+    if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'iPad';
+    if (/iPhone/.test(ua)) return 'iPhone';
+    if (/Android/.test(ua)) return 'Android';
+    if (/Macintosh/.test(ua)) return 'Mac';
+    if (/Windows/.test(ua)) return 'Windows';
+    return 'Browser';
+  };
+  const localDate = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+
+  function go(screen, step) {
+    state.screen = screen;
+    if (step != null) state.step = step;
+    render();
+    window.scrollTo(0, 0);
+  }
+
+  /* ================= rendering ================= */
+  function render() {
+    const s = state.screen;
+    document.documentElement.style.setProperty('--accent', s === 'wizard' ? STEPS[state.step].accent : 'var(--green)');
+    document.documentElement.style.setProperty('--accent-soft', s === 'wizard' ? STEPS[state.step].soft : 'var(--green-soft)');
+    $app.innerHTML = s === 'home' ? viewHome() : s === 'wizard' ? viewStep() : s === 'done' ? viewDone() : viewJournal();
+    if (s === 'wizard' && STEPS[state.step].kind === 'food' && !state.draft.food) {
+      const i = $app.querySelector('#food'); if (i && !('ontouchstart' in window)) i.focus();
+    }
+  }
+
+  function syncPill() {
+    if (!state.endpoint) return '<span class="sync-pill">📱 Saving on this device</span>';
+    const waiting = state.entries.filter(e => !e.synced).length;
+    if (waiting) return `<span class="sync-pill">⏳ ${waiting} waiting to send</span>`;
+    return '<span class="sync-pill">☁️ Connected to sheet</span>';
+  }
+
+  function viewHome() {
+    const n = state.entries.length;
+    const hasDraft = !!state.draft.food;
+    return `
+      <div class="topbar">
+        ${syncPill()}
+        <span style="display:flex;gap:8px">
+          <button class="icon-btn" data-act="sound" aria-label="Sound ${state.sound ? 'on' : 'off'}">${state.sound ? '🔊' : '🔇'}</button>
+          <button class="icon-btn" data-act="grownups" aria-label="Grown-ups settings">⚙️</button>
+        </span>
+      </div>
+      <main class="home">
+        <div class="mascot" aria-hidden="true">🧑‍🚀</div>
+        <h1>MY FOOD EXPLORER</h1>
+        <p class="sub">I can explore food with my five senses!</p>
+        <div class="senses-row" aria-hidden="true"><span>👀</span><span>✋</span><span>👃</span><span>👄</span><span>👅</span></div>
+        <div class="home-actions">
+          <button class="btn big" data-act="start">${hasDraft ? '▶️ Keep exploring' : '🚀 Start exploring!'}</button>
+          ${hasDraft ? '<button class="btn ghost" data-act="restart">✨ Start a new food</button>' : ''}
+          <button class="btn ghost" data-act="journal">📖 My food journal${n ? ` (${n})` : ''}</button>
+        </div>
+      </main>`;
+  }
+
+  function chip(group, label, emoji, on) {
+    return `<button class="chip" data-group="${group}" data-val="${esc(label)}" aria-pressed="${on}"><span class="e" aria-hidden="true">${emoji}</span><span>${esc(label)}</span></button>`;
+  }
+
+  function viewStep() {
+    const st = STEPS[state.step], d = state.draft;
+    let body = '';
+    if (st.kind === 'food') {
+      body = `<input class="text-input" id="food" data-field="food" type="text" maxlength="60" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="Type the food here" value="${esc(d.food)}" aria-label="My food">
+              <p class="hint">A grown-up can help with typing.</p>`;
+    } else if (st.kind === 'look') {
+      body = `<div class="group-label">Colors</div>
+        <div class="swatches">${COLORS.map(([n, hex]) =>
+          `<button class="swatch ${LIGHT.has(n) ? 'light' : ''}" data-group="colors" data-val="${n}" aria-pressed="${d.colors.includes(n)}"><span class="dot" style="background:${hex}"></span>${n}</button>`).join('')}</div>
+        <div class="group-label">Shapes and looks</div>
+        <div class="chips">${st.opts.map(([l, e]) => chip('look', l, e, d.look.includes(l))).join('')}</div>`;
+    } else if (st.kind === 'chips') {
+      body = `<div class="chips">${st.opts.map(([l, e]) => chip(st.key, l, e, d[st.key].includes(l))).join('')}</div>`;
+      if (st.other) body += `<div class="other-box" id="other-box" ${d[st.key].includes(st.other) ? '' : 'hidden'}>
+          <label for="other">What is it like?</label>
+          <input class="text-input" id="other" data-field="${st.key}Other" type="text" maxlength="60" autocomplete="off" value="${esc(d[st.key + 'Other'])}">
+        </div>`;
+    } else if (st.kind === 'faces') {
+      body = `<div class="faces">${FACES.map(([l, e]) =>
+        `<button class="face" data-face="${l}" aria-pressed="${d.hard === l}"><span class="e" aria-hidden="true">${e}</span>${l}</button>`).join('')}</div>`;
+    } else if (st.kind === 'note') {
+      body = `<textarea class="text-area" data-field="noticed" maxlength="400" placeholder="Anything at all! (You can skip this.)" aria-label="Something I noticed">${esc(d.noticed)}</textarea>`;
+    }
+    const last = state.step === STEPS.length - 1;
+    const hint = st.hint || (st.kind === 'chips' || st.kind === 'look' ? 'Tap all the ones that fit.' : '');
+    return `
+      <div class="topbar">
+        <button class="icon-btn" data-act="home" aria-label="Home">🏠</button>
+        <div class="progress" role="progressbar" aria-valuemin="1" aria-valuemax="${STEPS.length}" aria-valuenow="${state.step + 1}">
+          ${STEPS.map((_, i) => `<i class="${i <= state.step ? 'on' : ''}"></i>`).join('')}
+        </div>
+        <button class="icon-btn" data-act="speak" aria-label="Read the question out loud">🗣️</button>
+      </div>
+      <main class="step">
+        <div class="step-head">
+          <div class="step-emoji" aria-hidden="true">${st.emoji}</div>
+          <div><div class="step-kicker">${st.kicker}</div><h2>${st.q}</h2></div>
+        </div>
+        ${state.step > 0 && d.food ? `<div><span class="food-tag">My food: <b>${esc(d.food)}</b></span></div>` : ''}
+        ${hint ? `<p class="hint">${hint}</p>` : '<div style="height:12px"></div>'}
+        ${body}
+        <div class="nav">
+          ${state.step > 0 ? '<button class="btn ghost" data-act="back">← Back</button>' : ''}
+          <button class="btn" data-act="next" id="next" ${st.kind === 'food' && !d.food.trim() ? 'disabled' : ''}>${last ? 'All done! 🎉' : 'Next →'}</button>
+        </div>
+      </main>`;
+  }
+
+  function entryCard(e) {
+    const row = (label, arr) => arr && arr.length ? `<div class="row"><b>${label}</b><div class="tags">${arr.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div></div>` : '';
+    return `<div class="card">
+      <h3>${esc(e.food)}</h3><div class="date">${esc(prettyDate(e.date))}</div>
+      ${e.colors && e.colors.length ? `<div class="row"><b>Colors</b><div class="tags">${e.colors.map(c => `<span class="tag"><span class="cdot" style="background:${COLOR_OF[c] || '#ccc'};vertical-align:-5px"></span> ${esc(c)}</span>`).join('')}</div></div>` : ''}
+      ${row('👀 Look', e.look)}${row('✋ Touch', e.touch)}${row('👃 Smell', e.smell)}${row('👄 Texture', e.texture)}${row('👅 Taste', e.taste)}
+      ${e.hard ? `<div class="row"><b>How hard it felt</b><div class="tags"><span class="tag">${FACE_OF[e.hard] || ''} ${esc(e.hard)}</span></div></div>` : ''}
+      ${e.noticed ? `<div class="row"><b>Something I noticed</b><div>${esc(e.noticed)}</div></div>` : ''}
+    </div>`;
+  }
+
+  function viewDone() {
+    const e = state.last;
+    return `
+      <main class="done">
+        <div class="badge" aria-hidden="true">${e.badge}</div>
+        <h1>I AM A FOOD EXPLORER!</h1>
+        <p>Exploring food helps me learn. I can be proud of myself for trying something new!</p>
+        <div class="save-note" id="save-note">${saveNote(e)}</div>
+        ${entryCard(e)}
+        <div class="home-actions" style="margin-bottom:20px">
+          <button class="btn big" data-act="restart">🚀 Explore another food</button>
+          <button class="btn ghost" data-act="journal">📖 My food journal</button>
+          <button class="btn ghost" data-act="home">🏠 Home</button>
+        </div>
+      </main>`;
+  }
+  function saveNote(e) {
+    if (!state.endpoint) return '✅ Saved on this device';
+    return e.synced ? '✅ Saved to the sheet' : '⏳ Saved here — sending to the sheet…';
+  }
+
+  function viewJournal() {
+    const list = sorted();
+    return `
+      <div class="topbar">
+        <button class="icon-btn" data-act="home" aria-label="Home">🏠</button>
+        ${syncPill()}
+      </div>
+      <main class="journal">
+        <h1>📖 My food journal</h1>
+        <div class="hint">${list.length ? `I have explored <b>${list.length}</b> ${list.length === 1 ? 'food' : 'foods'}! Tap one to see it.` : ''}</div>
+        ${list.length ? `<div class="journal-grid">${list.map(e => `
+          <button class="jcard" data-entry="${esc(e.id)}">
+            <span class="f" aria-hidden="true">${FACE_OF[e.hard] || '🍽️'}</span>
+            <span><span class="n">${esc(e.food)}</span><br><span class="d">${esc(prettyDate(e.date))}${e.synced || !state.endpoint ? '' : ' · ⏳'}</span>
+              <span class="dots">${(e.colors || []).map(c => `<span class="cdot" style="background:${COLOR_OF[c] || '#ccc'}"></span>`).join('')}</span></span>
+          </button>`).join('')}</div>`
+        : '<div class="empty">No foods yet.<br>Your explorations will show up here!</div>'}
+        <div style="text-align:center;margin-bottom:20px"><button class="btn" data-act="restart">🚀 Explore a food</button></div>
+      </main>`;
+  }
+
+  /* ================= grown-ups panel ================= */
+  function openGrownups() {
+    const a = 3 + Math.floor(Math.random() * 6), b = 4 + Math.floor(Math.random() * 5);
+    $dbody.innerHTML = `
+      <h2>For grown-ups</h2>
+      <p>To open settings, what is ${a} × ${b}?</p>
+      <input type="text" inputmode="numeric" id="gate" autocomplete="off" aria-label="Answer">
+      <div class="dlg-actions"><button class="btn" data-dlg="gate" data-ans="${a * b}">Open</button><button class="btn ghost" data-dlg="close">Cancel</button></div>
+      <div class="status bad" id="gate-status"></div>`;
+    $dialog.showModal();
+  }
+  function showSettings() {
+    const waiting = state.entries.filter(e => !e.synced).length;
+    $dbody.innerHTML = `
+      <h2>Google Sheet connection</h2>
+      <p class="small">Paste the Web app URL from your Apps Script deployment (it ends in <code>/exec</code>). It is stored only on this device, never in the public page.</p>
+      <input type="url" id="endpoint" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(state.endpoint)}" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div class="dlg-actions">
+        <button class="btn" data-dlg="save">Save &amp; test</button>
+        ${state.endpoint ? '<button class="btn ghost" data-dlg="copy">Copy setup link for another device</button><button class="btn ghost" data-dlg="disconnect">Disconnect</button>' : ''}
+        <button class="btn ghost" data-dlg="close">Close</button>
+      </div>
+      <div class="status" id="set-status">${state.endpoint ? (waiting ? `${waiting} entr${waiting === 1 ? 'y' : 'ies'} waiting to send.` : 'Connected.') : 'Not connected — entries stay on this device.'}</div>
+      <p class="small">Entries on this device: ${state.entries.length}. Anything saved before connecting is sent to the sheet once connected.</p>`;
+  }
+  async function saveEndpoint(url) {
+    const $s = document.getElementById('set-status');
+    url = url.trim();
+    if (!validEndpoint(url)) { $s.className = 'status bad'; $s.textContent = 'That does not look like an Apps Script web app URL (it should end in /exec).'; return; }
+    const prev = state.endpoint; state.endpoint = url;
+    $s.className = 'status'; $s.textContent = 'Testing…';
+    try {
+      await api('GET', 'ping');
+      LS.set(K.endpoint, url);
+      const ok = await sync();
+      showSettings();
+      const $n = document.getElementById('set-status');
+      $n.className = 'status ' + (ok ? 'ok' : 'bad');
+      $n.textContent = ok ? `Connected! ${state.entries.length} entr${state.entries.length === 1 ? 'y' : 'ies'} in the sheet.` : 'Reached the sheet, but syncing failed. Try again.';
+      render();
+    } catch (err) {
+      state.endpoint = prev;
+      $s.className = 'status bad';
+      $s.textContent = 'Could not reach that URL. Check that the deployment access is set to “Anyone”.';
+    }
+  }
+
+  $dialog.addEventListener('click', async ev => {
+    const b = ev.target.closest('[data-dlg]'); if (!b) return;
+    const a = b.dataset.dlg;
+    if (a === 'close') $dialog.close();
+    else if (a === 'gate') {
+      if (document.getElementById('gate').value.trim() === b.dataset.ans) showSettings();
+      else document.getElementById('gate-status').textContent = 'Not quite — try again.';
+    }
+    else if (a === 'save') saveEndpoint(document.getElementById('endpoint').value);
+    else if (a === 'disconnect') { state.endpoint = ''; LS.del(K.endpoint); showSettings(); render(); }
+    else if (a === 'copy') {
+      const link = location.origin + location.pathname + '#connect=' + encodeURIComponent(state.endpoint);
+      const $s = document.getElementById('set-status');
+      try { await navigator.clipboard.writeText(link); $s.className = 'status ok'; $s.textContent = 'Setup link copied. Open it once on the other device. Keep it private.'; }
+      catch { $s.className = 'status'; $s.textContent = link; }
+    }
+  });
+  $dialog.addEventListener('keydown', ev => {
+    if (ev.key === 'Enter' && ev.target.id === 'gate') { ev.preventDefault(); $dbody.querySelector('[data-dlg="gate"]').click(); }
+  });
+
+  /* ================= events ================= */
+  function finish() {
+    const d = state.draft;
+    const withOther = (arr, label, text) => arr.map(v => (v === label && text.trim()) ? `${label}: ${text.trim()}` : v);
+    const entry = {
+      id: uid(), savedAt: new Date().toISOString(), date: localDate(),
+      food: d.food.trim(), colors: [...d.colors], look: [...d.look], touch: [...d.touch],
+      smell: withOther(d.smell, 'Other', d.smellOther), texture: [...d.texture],
+      taste: withOther(d.taste, 'Like something else', d.tasteOther),
+      hard: d.hard, noticed: d.noticed.trim(), device: deviceName(),
+      badge: BADGES[Math.floor(Math.random() * BADGES.length)], synced: false,
+    };
+    state.entries.push(entry); saveEntries();
+    state.last = entry;
+    state.draft = blankDraft(); LS.del(K.draft);
+    go('done'); sfx.win(); confetti();
+    sync().then(() => {
+      const fresh = state.entries.find(e => e.id === entry.id);
+      if (fresh) entry.synced = fresh.synced;
+      const $n = document.getElementById('save-note');
+      if ($n && state.screen === 'done') $n.textContent = state.endpoint && !entry.synced ? '⏳ Saved here — it will go to the sheet when the internet is back' : saveNote(entry);
+    });
+  }
+
+  $app.addEventListener('click', ev => {
+    const t = ev.target.closest('button'); if (!t) return;
+    const d = state.draft;
+    if (t.dataset.group) {
+      const g = t.dataset.group, v = t.dataset.val, i = d[g].indexOf(v);
+      if (i >= 0) { d[g].splice(i, 1); sfx.off(); } else { d[g].push(v); sfx.on(); }
+      t.setAttribute('aria-pressed', i < 0);
+      const st = STEPS[state.step];
+      if (st.other === v) {
+        const box = document.getElementById('other-box'); box.hidden = i >= 0;
+        if (i < 0) { box.querySelector('input').focus({ preventScroll: true }); box.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+      }
+      saveDraft(); return;
+    }
+    if (t.dataset.face) {
+      d.hard = d.hard === t.dataset.face ? '' : t.dataset.face;
+      $app.querySelectorAll('.face').forEach(f => f.setAttribute('aria-pressed', f.dataset.face === d.hard));
+      d.hard ? sfx.on() : sfx.off(); saveDraft(); return;
+    }
+    if (t.dataset.entry) {
+      const e = state.entries.find(x => x.id === t.dataset.entry); if (!e) return;
+      $dbody.innerHTML = entryCard(e) + '<div class="dlg-actions"><button class="btn" data-dlg="close">Close</button></div>';
+      $dialog.showModal(); return;
+    }
+    switch (t.dataset.act) {
+      case 'start': sfx.next(); go('wizard', state.draft.food ? state.step : 0); break;
+      case 'restart': state.draft = blankDraft(); LS.del(K.draft); sfx.next(); go('wizard', 0); break;
+      case 'journal': go('journal'); sync().then(ok => { if (ok && state.screen === 'journal') render(); }); break;
+      case 'home': go('home'); break;
+      case 'back': sfx.next(); go('wizard', Math.max(0, state.step - 1)); break;
+      case 'next':
+        if (state.step === STEPS.length - 1) finish();
+        else { sfx.next(); go('wizard', state.step + 1); }
+        break;
+      case 'speak': { const st = STEPS[state.step]; speak(st.q + (st.hint ? ' ' + st.hint : '')); break; }
+      case 'sound': state.sound = !state.sound; LS.set(K.sound, state.sound); render(); sfx.on(); break;
+      case 'grownups': openGrownups(); break;
+    }
+  });
+  $app.addEventListener('input', ev => {
+    const f = ev.target.dataset.field; if (!f) return;
+    state.draft[f] = ev.target.value; saveDraft();
+    if (f === 'food') document.getElementById('next').disabled = !ev.target.value.trim();
+  });
+  $app.addEventListener('keydown', ev => {
+    if (ev.key === 'Enter' && ev.target.tagName === 'INPUT') { ev.preventDefault(); const n = document.getElementById('next'); if (n && !n.disabled) n.click(); }
+  });
+
+  /* ================= confetti ================= */
+  function confetti() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const c = document.getElementById('confetti'), x = c.getContext('2d');
+    const W = c.width = innerWidth, H = c.height = innerHeight;
+    c.hidden = false;
+    const cols = ['#d9534f', '#e89b45', '#f0d55c', '#6aa667', '#6094d0', '#9575bd', '#eba7c0'];
+    const P = Array.from({ length: 140 }, () => ({
+      x: Math.random() * W, y: -20 - Math.random() * H * 0.5, r: 5 + Math.random() * 7,
+      vx: -2 + Math.random() * 4, vy: 2 + Math.random() * 4, a: Math.random() * 6, va: -0.2 + Math.random() * 0.4,
+      c: cols[Math.floor(Math.random() * cols.length)],
+    }));
+    const t0 = performance.now();
+    (function frame(t) {
+      x.clearRect(0, 0, W, H);
+      for (const p of P) {
+        p.x += p.vx; p.y += p.vy; p.vy += 0.04; p.a += p.va;
+        x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c;
+        x.fillRect(-p.r, -p.r / 2, p.r * 2, p.r); x.restore();
+      }
+      if (t - t0 < 3800) requestAnimationFrame(frame); else { x.clearRect(0, 0, W, H); c.hidden = true; }
+    })(t0);
+  }
+
+  /* ================= boot ================= */
+  (function connectFromLink() {
+    const m = /^#connect=(.+)$/.exec(location.hash);
+    if (!m) return;
+    history.replaceState(null, '', location.pathname + location.search);
+    let url = ''; try { url = decodeURIComponent(m[1]); } catch {}
+    if (validEndpoint(url) && url !== state.endpoint &&
+        confirm('Connect this device to your Food Explorer Google Sheet?\n\nOnly tap OK if a grown-up in your family sent you this link.')) {
+      state.endpoint = url; LS.set(K.endpoint, url);
+    }
+  })();
+
+  render();
+  sync().then(ok => { if (ok && (state.screen === 'home' || state.screen === 'journal')) render(); });
+  window.addEventListener('online', () => sync().then(() => { if (state.screen !== 'wizard') render(); }));
+})();
+</script>
+</body>
+</html>
